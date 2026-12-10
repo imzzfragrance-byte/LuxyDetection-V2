@@ -10,6 +10,7 @@
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
     <style>
         :root { --bg:#050505; --accent:#ff0000; --glow:0 0 8px var(--accent),0 0 15px var(--accent); --panel:rgba(20,0,0,.7); --bgrad:#1a0000; }
+        /* TEMA WARNA */
         [data-theme="green"]   { --accent:#00ff88; --glow:0 0 8px #00ff88,0 0 15px #00ff88; --panel:rgba(0,20,10,.7); --bgrad:#001a0a; }
         [data-theme="blue"]    { --accent:#00aaff; --glow:0 0 8px #00aaff,0 0 15px #00aaff; --panel:rgba(0,10,20,.7); --bgrad:#001020; }
         [data-theme="purple"]  { --accent:#b400ff; --glow:0 0 8px #b400ff,0 0 15px #b400ff; --panel:rgba(15,0,20,.7); --bgrad:#150020; }
@@ -19,6 +20,7 @@
         [data-theme="pink"]    { --accent:#ff69b4; --glow:0 0 8px #ff69b4,0 0 15px #ff69b4; --panel:rgba(20,0,10,.7); --bgrad:#1a000e; }
         [data-theme="white"]   { --accent:#ffffff; --glow:0 0 8px #fff,0 0 15px #fff; --panel:rgba(15,15,15,.7); --bgrad:#111111; }
         [data-theme="tosca"]   { --accent:#40e0d0; --glow:0 0 8px #40e0d0,0 0 15px #40e0d0; --panel:rgba(0,18,16,.7); --bgrad:#001815; }
+        
         * { box-sizing:border-box; margin:0; padding:0; font-family:'Orbitron',sans-serif; }
         body { background:var(--bg); color:var(--accent); display:flex; flex-direction:column; align-items:center; min-height:100vh; overflow:hidden; background-image:radial-gradient(circle at center,var(--bgrad) 0%,#000 100%); transition:background .5s, color .3s; }
         header { width:95vw; text-align:center; padding:8px; border-bottom:2px solid var(--accent); margin-bottom:8px; position:relative; }
@@ -69,56 +71,20 @@
         .saran-btn:hover { opacity:.85; }
         .saran-status { font-size:.75rem; margin-top:8px; text-align:center; }
 
-        /* === STYLE UNTUK OVERLAY DARURAT === */
-        .emergency-overlay {
-            display: none; position: fixed; inset: 0; background: rgba(255, 0, 0, 0.85);
-            z-index: 9999; justify-content: center; align-items: center; flex-direction: column;
-            text-align: center; padding: 20px; animation: flashBg 1s infinite alternate;
-        }
-        @keyframes flashBg {
-            0% { background: rgba(255, 0, 0, 0.7); }
-            100% { background: rgba(150, 0, 0, 0.95); }
-        }
-        .emergency-icon {
-            font-size: 5rem; color: #fff; margin-bottom: 20px;
-            animation: shake 0.5s infinite;
-        }
-        @keyframes shake {
-            0% { transform: translate(1px, 1px) rotate(0deg); }
-            10% { transform: translate(-1px, -2px) rotate(-1deg); }
-            20% { transform: translate(-3px, 0px) rotate(1deg); }
-            30% { transform: translate(3px, 2px) rotate(0deg); }
-            40% { transform: translate(1px, -1px) rotate(1deg); }
-            50% { transform: translate(-1px, 2px) rotate(-1deg); }
-            60% { transform: translate(-3px, 1px) rotate(0deg); }
-            70% { transform: translate(3px, 1px) rotate(-1deg); }
-            80% { transform: translate(-1px, -1px) rotate(1deg); }
-            90% { transform: translate(1px, 2px) rotate(0deg); }
-            100% { transform: translate(1px, -2px) rotate(-1deg); }
-        }
+        /* === OVERLAY DARURAT === */
+        .emergency-overlay { display: none; position: fixed; inset: 0; background: rgba(255, 0, 0, 0.85); z-index: 9999; justify-content: center; align-items: center; flex-direction: column; text-align: center; padding: 20px; animation: flashBg 1s infinite alternate; }
+        @keyframes flashBg { 0% { background: rgba(255, 0, 0, 0.7); } 100% { background: rgba(150, 0, 0, 0.95); } }
+        .emergency-icon { font-size: 5rem; color: #fff; margin-bottom: 20px; animation: shake 0.5s infinite; }
+        @keyframes shake { 0% { transform: translate(1px, 1px) rotate(0deg); } 10% { transform: translate(-1px, -2px) rotate(-1deg); } 20% { transform: translate(-3px, 0px) rotate(1deg); } 30% { transform: translate(3px, 2px) rotate(0deg); } 40% { transform: translate(1px, -1px) rotate(1deg); } 50% { transform: translate(-1px, 2px) rotate(-1deg); } 60% { transform: translate(-3px, 1px) rotate(0deg); } 70% { transform: translate(3px, 1px) rotate(-1deg); } 80% { transform: translate(-1px, -1px) rotate(1deg); } 90% { transform: translate(1px, 2px) rotate(0deg); } 100% { transform: translate(1px, -2px) rotate(-1deg); } }
         .emergency-title { color: #fff; font-size: 2rem; font-weight: 900; margin-bottom: 10px; letter-spacing: 2px; }
         .emergency-desc { color: #fff; font-size: 1.1rem; margin-bottom: 30px; line-height: 1.5; }
-        .emergency-stop-btn {
-            background: #fff; color: #ff0000; border: none; padding: 15px 40px;
-            border-radius: 30px; font-family: 'Orbitron'; font-weight: 900; font-size: 1.2rem;
-            cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.5); animation: pulseBtn 1s infinite;
-        }
-        @keyframes pulseBtn {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-            100% { transform: scale(1); }
-        }
-        .location-badge {
-            position: absolute; top: 8px; left: 8px; z-index: 6;
-            background: rgba(0,0,0,0.85); border: 1px solid var(--accent);
-            padding: 5px 10px; border-radius: 4px; font-size: 0.55rem;
-            color: var(--accent); pointer-events: none;
-        }
+        .emergency-stop-btn { background: #fff; color: #ff0000; border: none; padding: 15px 40px; border-radius: 30px; font-family: 'Orbitron'; font-weight: 900; font-size: 1.2rem; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.5); animation: pulseBtn 1s infinite; }
+        @keyframes pulseBtn { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        .location-badge { position: absolute; top: 8px; left: 8px; z-index: 6; background: rgba(0,0,0,0.85); border: 1px solid var(--accent); padding: 5px 10px; border-radius: 4px; font-size: 0.55rem; color: var(--accent); pointer-events: none; }
     </style>
 </head>
 <body>
 
-<!-- OVERLAY DARURAT (MENUTUPI LAYAR) -->
 <div id="emergencyOverlay" class="emergency-overlay">
     <i class="fa-solid fa-triangle-exclamation emergency-icon"></i>
     <div class="emergency-title">PERINGATAN DARURAT!</div>
@@ -127,7 +93,7 @@
 </div>
 
 <header>
-    <h1 onclick="openModal('modalUpdate')" title="Klik untuk lihat update terbaru">Luxy Detection <span class="version-badge">V2</span></h1>
+    <h1 onclick="openModal('modalUpdate')">Luxy Detection <span class="version-badge">V2</span></h1>
     <button class="btn-setting" onclick="openModal('modalSetting')"><i class="fa-solid fa-gear"></i></button>
 </header>
 <div class="dashboard">
@@ -136,70 +102,67 @@
             <div class="location-badge" id="userLocBadge"><i class="fa-solid fa-location-dot"></i> Mencari GPS...</div>
             <svg id="mapSvg"></svg>
             <div class="radar-grid"></div>
-            <div class="zoom-hint" data-i18n="zoomHint">Scroll = Zoom | Drag = Geser | Klik titik = Fokus</div>
-            <div class="map-text" id="mapText" data-i18n="clickRadar">KLIK RADAR</div>
+            <div class="zoom-hint">Scroll = Zoom | Drag = Geser | Klik titik = Fokus</div>
+            <div class="map-text" id="mapText">KLIK RADAR</div>
         </div>
         <button class="btn-radar" id="btnRadar" onclick="toggleRadar()">
             <i class="fa-solid fa-satellite-dish"></i> <span id="radarLabel">AKTIFKAN RADAR</span>
         </button>
     </div>
     <div class="right-panel">
-        <button class="btn-menu" onclick="openModal('modalMenu')"><i class="fa-solid fa-list-ul"></i> <span data-i18n="menu">MENU</span></button>
-        <button class="btn-menu" onclick="openModal('modalInfo')"><i class="fa-solid fa-circle-info"></i> <span data-i18n="info">INFO</span></button>
-        <button class="btn-menu" onclick="openModal('modalNegara')"><i class="fa-solid fa-earth-americas"></i> <span data-i18n="country">NEGARA</span></button>
-        <button class="btn-menu" onclick="showTopItems()"><i class="fa-solid fa-triangle-exclamation"></i> <span id="topLabel" data-i18n="topDisaster">BENCANA TERTINGGI</span></button>
+        <button class="btn-menu" onclick="openModal('modalMenu')"><i class="fa-solid fa-list-ul"></i> MENU</button>
+        <button class="btn-menu" onclick="openModal('modalInfo')"><i class="fa-solid fa-circle-info"></i> INFO</button>
+        <button class="btn-menu" onclick="openModal('modalNegara')"><i class="fa-solid fa-earth-americas"></i> NEGARA</button>
+        <button class="btn-menu" onclick="showTopItems()"><i class="fa-solid fa-triangle-exclamation"></i> BENCANA TERTINGGI</button>
     </div>
 </div>
 
-<!-- MODAL UPDATE V2 -->
 <div id="modalUpdate" class="modal">
     <div class="modal-content">
         <span class="close-btn" onclick="closeModal('modalUpdate')">&times;</span>
         <h2>Update Terbaru: Versi 2.0</h2>
         <ul class="update-list">
-            <li><strong>Deteksi Serentak (Gempa & Cuaca):</strong> Radar sekarang memindai gempa dan cuaca secara bersamaan di lokasi Anda.</li>
-            <li><strong>Notifikasi Sistem HP:</strong> Peringatan akan muncul sebagai notifikasi di layar HP (jika diizinkan) dan berbunyi berulang.</li>
-            <li><strong>Kriteria Darurat Ketat:</strong> Alarm HANYA berbunyi jika Gempa M≥6.0 atau Cuaca Ekstrem (Badai Petir/Suhu >35°C). Hujan biasa diabaikan.</li>
-            <li><strong>Tes Darurat Ganda:</strong> Uji coba terpisah untuk memicu peringatan Gempa dan Cuaca Ekstrem.</li>
-            <li><strong>Info Spesifik:</strong> Teks peringatan akan menyebutkan detail gempa atau cuaca ekstremnya.</li>
+            <li><strong>Perbaikan Tema Warna:</strong> Fitur ganti tema warna sudah berfungsi normal.</li>
+            <li><strong>Notifikasi Service Worker:</strong> Notifikasi kini menggunakan sistem standar Android (lebih stabil).</li>
+            <li><strong>Deteksi Serentak:</strong> Memindai gempa dan cuaca secara bersamaan di lokasi Anda.</li>
+            <li><strong>Tes Ganda:</strong> Uji coba peringatan untuk Gempa dan Cuaca secara terpisah.</li>
         </ul>
     </div>
 </div>
 
 <div id="modalMenu" class="modal"><div class="modal-content">
     <span class="close-btn" onclick="closeModal('modalMenu')">&times;</span>
-    <h2 id="legendTitle">Legenda</h2>
-    <div class="legend-item"><div class="legend-dot" style="background:#ff0000;color:#ff0000;"></div> <span id="legendRed">M ≥ 6.0</span></div>
-    <div class="legend-item"><div class="legend-dot" style="background:#ffff00;color:#ffff00;"></div> <span id="legendYellow">M 5.0 – 5.9</span></div>
-    <div class="legend-item"><div class="legend-dot" style="background:#00ff00;color:#00ff00;"></div> <span id="legendGreen">M < 5.0</span></div>
+    <h2>Legenda</h2>
+    <div class="legend-item"><div class="legend-dot" style="background:#ff0000;color:#ff0000;"></div> M ≥ 6.0</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ffff00;color:#ffff00;"></div> M 5.0 – 5.9</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#00ff00;color:#00ff00;"></div> M < 5.0</div>
 </div></div>
 
 <div id="modalInfo" class="modal"><div class="modal-content">
     <span class="close-btn" onclick="closeModal('modalInfo')">&times;</span>
-    <h2 data-i18n="infoTitle">Informasi</h2>
-    <p id="infoText" style="font-size:.8rem;line-height:1.6;">Mode Gempa: data USGS real-time.</p>
+    <h2>Informasi</h2>
+    <p style="font-size:.8rem;line-height:1.6;">Data Gempa: USGS. Data Cuaca: Open-Meteo.</p>
 </div></div>
 
 <div id="modalNegara" class="modal"><div class="modal-content">
     <span class="close-btn" onclick="closeModal('modalNegara')">&times;</span>
-    <h2 data-i18n="countryTitle">Pilih Negara</h2>
+    <h2>Pilih Negara</h2>
     <select id="selectNegara" onchange="pilihNegara()"><option value="">-- Loading... --</option></select>
 </div></div>
 
-<!-- PENGATURAN DENGAN MODE DETEKSI DIPULIHKAN -->
 <div id="modalSetting" class="modal"><div class="modal-content">
     <span class="close-btn" onclick="closeModal('modalSetting')">&times;</span>
-    <h2 data-i18n="settingTitle">Pengaturan</h2>
-    <div class="setting-row"><label data-i18n="mode">Mode Deteksi</label>
+    <h2>Pengaturan</h2>
+    <div class="setting-row"><label>Mode Deteksi</label>
         <select id="selectMode" onchange="changeMode()">
             <option value="quake">Gempa Bumi</option>
             <option value="weather">Cuaca Global</option>
         </select>
     </div>
-    <div class="setting-row"><label data-i18n="language">Bahasa</label>
+    <div class="setting-row"><label>Bahasa</label>
         <select id="selectLang" onchange="changeLang()"><option value="id">Indonesia</option><option value="en">English</option></select>
     </div>
-    <div class="setting-row"><label data-i18n="theme">Tema</label>
+    <div class="setting-row"><label>Tema</label>
         <select id="selectTheme" onchange="changeTheme()">
             <option value="red">Merah</option><option value="green">Hijau</option><option value="blue">Biru</option>
             <option value="purple">Ungu</option><option value="orange">Oranye</option><option value="cyan">Cyan</option>
@@ -215,17 +178,17 @@
     </div>
 
     <div style="border-top:1px solid var(--accent); margin-top:15px; padding-top:15px;">
-        <h3 style="font-size:.9rem; margin-bottom:10px;" data-i18n="saranTitle">Kirim Saran</h3>
+        <h3 style="font-size:.9rem; margin-bottom:10px;">Kirim Saran</h3>
         <input type="text" id="saranName" placeholder="Nama Anda (opsional)" style="margin-bottom:8px;">
-        <textarea id="saranText" placeholder="Tulis saran, masukan, atau laporan bug..." data-i18n="saranPlaceholder"></textarea>
-        <button class="saran-btn" onclick="kirimSaran()" data-i18n="saranButton">KIRIM SARAN</button>
+        <textarea id="saranText" placeholder="Tulis saran, masukan, atau laporan bug..."></textarea>
+        <button class="saran-btn" onclick="kirimSaran()">KIRIM SARAN</button>
         <div class="saran-status" id="saranStatus"></div>
     </div>
 </div></div>
 
 <div id="modalTop" class="modal"><div class="modal-content">
     <span class="close-btn" onclick="closeModal('modalTop')">&times;</span>
-    <h2 id="topTitle">Gempa Tertinggi (24 Jam)</h2>
+    <h2>Gempa Tertinggi (24 Jam)</h2>
     <div id="topList"><div class="empty-msg">Loading...</div></div>
 </div></div>
 
@@ -237,48 +200,72 @@ let projection, path, isRadarOn=false, refreshInterval=null;
 let countryFeatures=[], zoomBehavior, gMap, gDots, gLabels;
 let allQuakes=[], allWeather=[];
 
-// LOKASI DEFAULT (Jika GPS ditolak, pakai Monas, Jakarta)
-let MY_LOCATION = { lat: -6.1754, lon: 106.8272 }; 
+let MY_LOCATION = { lat: -6.2088, lon: 106.8456 }; 
 let alertTriggered = false; 
 let alarmInterval = null;
 
-// Coba Minta GPS
+// 1. PERBAIKAN TEMA WARNA
+function changeTheme(){
+    theme = document.getElementById("selectTheme").value;
+    document.documentElement.setAttribute("data-theme", theme);
+}
+
+// 2. PERBAIKAN NOTIFIKASI (SERVICE WORKER & FALLBACK)
+async function requestNotifPermission() {
+    if (!("Notification" in window)) {
+        alert("Browser ini tidak mendukung notifikasi. Gunakan Chrome terbaru.");
+        return;
+    }
+    
+    let permission = await Notification.requestPermission();
+    if (permission === "granted") {
+        // Daftarkan Service Worker untuk notifikasi Android yang lebih stabil
+        if ('serviceWorker' in navigator) {
+            try {
+                const swCode = `self.addEventListener('notificationclick', function(event) { event.notification.close(); });`;
+                const blob = new Blob([swCode], {type: 'application/javascript'});
+                const swUrl = URL.createObjectURL(blob);
+                await navigator.serviceWorker.register(swUrl);
+            } catch(e) { console.log("SW gagal", e); }
+        }
+        alert("✅ Notifikasi HP berhasil diizinkan! Silakan coba Tes.");
+    } else {
+        alert("❌ Izin ditolak. Buka setelan Chrome > Setelan Situs > Notifikasi > Izinkan.");
+    }
+}
+
+function showSystemNotification(title, body) {
+    if (Notification.permission === "granted") {
+        // Gunakan Service Worker jika tersedia untuk notifikasi yang lebih kuat di Android
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.ready.then(registration => {
+                registration.showNotification(title, {
+                    body: body,
+                    icon: "https://cdn-icons-png.flaticon.com/512/564/564619.png",
+                    vibrate: [200, 100, 200, 100, 200]
+                });
+            });
+        } else {
+            // Fallback standar
+            new Notification(title, {
+                body: body,
+                icon: "https://cdn-icons-png.flaticon.com/512/564/564619.png",
+                requireInteraction: true
+            });
+        }
+    }
+}
+
+// 3. GPS
 if (navigator.geolocation) {
     navigator.geolocation.watchPosition((position) => {
         MY_LOCATION.lat = position.coords.latitude;
         MY_LOCATION.lon = position.coords.longitude;
         document.getElementById("userLocBadge").innerHTML = `<i class="fa-solid fa-location-dot"></i> GPS Aktif`;
     }, (error) => {
-        // Jika ditolak, tampilkan pesan tapi biarkan sistem berjalan dengan lokasi default
         document.getElementById("userLocBadge").innerHTML = `<i class="fa-solid fa-location-slash"></i> GPS Ditolak (Mode Default)`;
     }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 5000 });
 }
-
-const translations={
-    id:{title:"Luxy Detection",menu:"MENU",info:"INFO",country:"NEGARA",topDisaster:"BENCANA TERTINGGI",topWeather:"CUACA EKSTREM",
-        activateRadar:"AKTIFKAN RADAR",activeRadar:"RADAR AKTIF (GEMPA & CUACA)",clickRadar:"KLIK RADAR",
-        zoomHint:"Scroll = Zoom | Drag = Geser | Klik titik = Fokus",
-        legendTitleQ:"Legenda Gempa",legendTitleW:"Legenda Cuaca",
-        legendRedQ:"M ≥ 6.0",legendYellowQ:"M 5.0 – 5.9",legendGreenQ:"M < 5.0",
-        legendRedW:"Suhu > 30°C",legendYellowW:"Suhu 20–30°C",legendGreenW:"Suhu < 20°C",
-        infoTitle:"Informasi",infoTextQ:"Mode Gempa: data USGS real-time.",infoTextW:"Mode Cuaca: data Open-Meteo.",
-        countryTitle:"Pilih Negara",settingTitle:"Pengaturan",mode:"Mode Deteksi",language:"Bahasa",theme:"Tema",
-        topTitleQ:"Gempa Tertinggi (24 Jam)",topTitleW:"Suhu Terpanas Global",loading:"Memuat...",noData:"Tidak ada data",failedData:"GAGAL AMBIL DATA",
-        saranTitle:"Kirim Saran",saranPlaceholder:"Tulis saran...",saranButton:"KIRIM SARAN",
-        saranEmpty:"Tulis saran dulu.",saranSending:"Mengirim...",saranSuccess:"Saran terkirim!",saranFail:"Gagal mengirim."},
-    en:{title:"Luxy Detection",menu:"MENU",info:"INFO",country:"COUNTRY",topDisaster:"TOP DISASTER",topWeather:"EXTREME WEATHER",
-        activateRadar:"ACTIVATE RADAR",activeRadar:"RADAR ACTIVE (QUAKE & WEATHER)",clickRadar:"CLICK RADAR",
-        zoomHint:"Scroll = Zoom | Drag = Pan | Click dot = Focus",
-        legendTitleQ:"Quake Legend",legendTitleW:"Weather Legend",
-        legendRedQ:"M ≥ 6.0",legendYellowQ:"M 5.0 – 5.9",legendGreenQ:"M < 5.0",
-        legendRedW:"Temp > 30°C",legendYellowW:"Temp 20–30°C",legendGreenW:"Temp < 20°C",
-        infoTitle:"Information",infoTextQ:"Quake mode: USGS real-time.",infoTextW:"Weather mode: Open-Meteo.",
-        countryTitle:"Select Country",settingTitle:"Settings",mode:"Detection Mode",language:"Language",theme:"Theme",
-        topTitleQ:"Top Earthquakes (24h)",topTitleW:"Hottest Temperatures",loading:"Loading...",noData:"No data",failedData:"FAILED TO FETCH",
-        saranTitle:"Send Suggestion",saranPlaceholder:"Write suggestion...",saranButton:"SEND SUGGESTION",
-        saranEmpty:"Write first.",saranSending:"Sending...",saranSuccess:"Sent!",saranFail:"Failed."}
-};
-function t(k){return translations[lang][k]||translations['en'][k]||k;}
 
 function calculateDistance(lat1, lon1, lat2, lon2) {
     const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
@@ -309,26 +296,12 @@ function triggerEmergency(place, info) {
         alarmInterval = setInterval(playAlarmSound, 1500); 
     }
 
-    if (Notification.permission === "granted") {
-        new Notification("🚨 PERINGATAN DARURAT LUXY!", {
-            body: `${info} terdeteksi di ${place}. Segera cari tempat aman!`,
-            icon: "https://cdn-icons-png.flaticon.com/512/564/564619.png",
-            requireInteraction: true
-        });
-    }
+    showSystemNotification("🚨 PERINGATAN DARURAT LUXY!", `${info} terdeteksi di ${place}. Segera cari tempat aman!`);
 }
 
 function stopAlarm() {
     if(alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
     document.getElementById("emergencyOverlay").style.display = "none";
-}
-
-function requestNotifPermission() {
-    if (!("Notification" in window)) { alert("Browser tidak mendukung notifikasi."); return; }
-    Notification.requestPermission().then(function(permission) {
-        if (permission === "granted") { alert("✅ Notifikasi HP berhasil diizinkan!"); } 
-        else { alert("❌ Izin ditolak."); }
-    });
 }
 
 function testEmergencyQuake() {
@@ -368,13 +341,13 @@ async function checkEmergencyWeather() {
 
 async function kirimSaran(){ 
     const name=document.getElementById("saranName").value.trim(), text=document.getElementById("saranText").value.trim(), status=document.getElementById("saranStatus"); 
-    if(!text){status.style.color="#ff9999";status.textContent=t("saranEmpty");return;} 
-    status.style.color="var(--accent)";status.textContent=t("saranSending"); 
+    if(!text){status.style.color="#ff9999";status.textContent="Tulis saran dulu.";return;} 
+    status.style.color="var(--accent)";status.textContent="Mengirim..."; 
     try{ 
         const res=await fetch(`https://formspree.io/f/${FORMSPREE_ID}`,{ method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify({ name: name||"Anonim", message: text, _subject: "Saran dari Luxy Detection", timestamp: new Date().toISOString() }) }); 
-        if(res.ok){ status.style.color="#00ff88";status.textContent=t("saranSuccess"); document.getElementById("saranText").value=""; document.getElementById("saranName").value=""; }
+        if(res.ok){ status.style.color="#00ff88";status.textContent="Saran terkirim!"; document.getElementById("saranText").value=""; document.getElementById("saranName").value=""; }
         else{ throw new Error(); } 
-    }catch(e){ status.style.color="#ff9999";status.textContent=t("saranFail"); } 
+    }catch(e){ status.style.color="#ff9999";status.textContent="Gagal mengirim."; } 
 }
 
 function initMap(){ 
@@ -409,7 +382,7 @@ async function toggleRadar(){
             if(quakes){ 
                 allQuakes=quakes; 
                 if(mode === 'quake') drawQuakes(quakes); 
-                else await drawWeather(quakes); // Tampilkan cuaca jika mode cuaca
+                else await drawWeather(quakes); 
                 checkEmergencyQuake(quakes); 
             }
             await checkEmergencyWeather();
@@ -418,10 +391,10 @@ async function toggleRadar(){
         await checkAll(); 
         refreshInterval=setInterval(checkAll, 60000); 
     } else { 
-        label.textContent = mode === 'quake' ? t("activateRadar") : "AKTIFKAN CUACA"; 
+        label.textContent = mode === 'quake' ? "AKTIFKAN RADAR" : "AKTIFKAN CUACA"; 
         btn.classList.remove("active"); 
         mapText.style.display="block"; 
-        mapText.textContent = mode === 'quake' ? t("clickRadar") : "KLIK CUACA"; 
+        mapText.textContent = mode === 'quake' ? "KLIK RADAR" : "KLIK CUACA"; 
         gDots.selectAll("*").remove(); 
         gLabels.selectAll("*").remove(); 
         clearInterval(refreshInterval); 
@@ -490,14 +463,17 @@ function changeMode(){
     document.getElementById("mapText").style.display="block";
     
     if(mode === 'quake') {
-        document.getElementById("radarLabel").textContent = t("activateRadar");
-        document.getElementById("mapText").textContent = t("clickRadar");
+        document.getElementById("radarLabel").textContent = "AKTIFKAN RADAR";
+        document.getElementById("mapText").textContent = "KLIK RADAR";
     } else {
         document.getElementById("radarLabel").textContent = "AKTIFKAN CUACA";
         document.getElementById("mapText").textContent = "KLIK CUACA";
     }
 }
 
+function changeLang(){
+    lang = document.getElementById("selectLang").value;
+}
 function pilihNegara(){const country=document.getElementById("selectNegara").value;closeModal('modalNegara');if(country){ const feature=countryFeatures.find(f=>f.properties.name===country); if(!feature)return; const [[x0,y0],[x1,y1]]=path.bounds(feature); const w=mapArea.clientWidth, h=mapArea.clientHeight; const dx=x1-x0, dy=y1-y0, x=(x0+x1)/2, y=(y0+y1)/2; const scale=Math.min(10,0.9/Math.max(dx/w,dy/h)); svg.transition().duration(750).call(zoomBehavior.transform,d3.zoomIdentity.translate(w/2-scale*x,h/2-scale*y).scale(scale)); }}
 function openModal(id){document.getElementById(id).style.display="flex";}
 function closeModal(id){document.getElementById(id).style.display="none";}
