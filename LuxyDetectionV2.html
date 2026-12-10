@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luxy Detection - Global Earthquake & Weather</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+    <style>
+        :root { --bg:#050505; --accent:#ff0000; --glow:0 0 8px var(--accent),0 0 15px var(--accent); --panel:rgba(20,0,0,.7); --bgrad:#1a0000; }
+        [data-theme="green"]   { --accent:#00ff88; --glow:0 0 8px #00ff88,0 0 15px #00ff88; --panel:rgba(0,20,10,.7); --bgrad:#001a0a; }
+        [data-theme="blue"]    { --accent:#00aaff; --glow:0 0 8px #00aaff,0 0 15px #00aaff; --panel:rgba(0,10,20,.7); --bgrad:#001020; }
+        [data-theme="purple"]  { --accent:#b400ff; --glow:0 0 8px #b400ff,0 0 15px #b400ff; --panel:rgba(15,0,20,.7); --bgrad:#150020; }
+        [data-theme="orange"]  { --accent:#ff8800; --glow:0 0 8px #ff8800,0 0 15px #ff8800; --panel:rgba(20,10,0,.7); --bgrad:#1a0e00; }
+        [data-theme="cyan"]    { --accent:#00ffff; --glow:0 0 8px #00ffff,0 0 15px #00ffff; --panel:rgba(0,15,15,.7); --bgrad:#001515; }
+        [data-theme="gold"]    { --accent:#ffd700; --glow:0 0 8px #ffd700,0 0 15px #ffd700; --panel:rgba(20,18,0,.7); --bgrad:#1a1700; }
+        [data-theme="pink"]    { --accent:#ff69b4; --glow:0 0 8px #ff69b4,0 0 15px #ff69b4; --panel:rgba(20,0,10,.7); --bgrad:#1a000e; }
+        [data-theme="white"]   { --accent:#ffffff; --glow:0 0 8px #fff,0 0 15px #fff; --panel:rgba(15,15,15,.7); --bgrad:#111111; }
+        [data-theme="tosca"]   { --accent:#40e0d0; --glow:0 0 8px #40e0d0,0 0 15px #40e0d0; --panel:rgba(0,18,16,.7); --bgrad:#001815; }
+        * { box-sizing:border-box; margin:0; padding:0; font-family:'Orbitron',sans-serif; }
+        body { background:var(--bg); color:var(--accent); display:flex; flex-direction:column; align-items:center; min-height:100vh; overflow:hidden; background-image:radial-gradient(circle at center,var(--bgrad) 0%,#000 100%); transition:background .5s, color .3s; }
+        header { width:95vw; text-align:center; padding:8px; border-bottom:2px solid var(--accent); margin-bottom:8px; position:relative; }
+        h1 { font-size:1.6rem; letter-spacing:4px; text-shadow:var(--glow); cursor:pointer; display:inline-block; }
+        h1:hover { opacity:0.8; }
+        .btn-setting { position:absolute; top:8px; right:0; background:var(--panel); border:2px solid var(--accent); color:var(--accent); width:36px; height:36px; border-radius:50%; cursor:pointer; font-size:1rem; box-shadow:0 0 10px var(--accent); }
+        .btn-setting:hover { background:var(--accent); color:#000; }
+        
+        .dashboard { display:flex; gap:10px; width:95vw; height:78vh; }
+        .left-panel { flex:2; display:flex; flex-direction:column; gap:8px; }
+        .map-area { flex:1; background:#000; border:2px solid var(--accent); border-radius:10px; position:relative; overflow:hidden; box-shadow:inset 0 0 10px var(--accent); cursor:grab; }
+        .map-area:active { cursor:grabbing; }
+        #mapSvg { width:100%; height:100%; display:block; }
+        .radar-grid { position:absolute; inset:0; background-image:linear-gradient(rgba(255,0,0,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(255,0,0,.12) 1px,transparent 1px); background-size:40px 40px; pointer-events:none; z-index:2; }
+        .btn-radar { height:50px; background:var(--panel); border:2px solid var(--accent); color:var(--accent); font-size:.85rem; font-weight:bold; letter-spacing:1px; cursor:pointer; border-radius:10px; text-shadow:var(--glow); display:flex; align-items:center; justify-content:center; gap:8px; }
+        .btn-radar:hover,.btn-radar.active { background:var(--accent); color:#000; box-shadow:0 0 20px var(--accent); }
+        .right-panel { flex:1; display:flex; flex-direction:column; gap:8px; }
+        .btn-menu { flex:1; background:var(--panel); border:2px solid var(--accent); color:var(--accent); font-size:.7rem; font-weight:bold; cursor:pointer; border-radius:10px; display:flex; align-items:center; justify-content:flex-start; padding-left:10px; gap:8px; text-shadow:var(--glow); }
+        .btn-menu:hover { background:var(--accent); color:#000; box-shadow:0 0 20px var(--accent); }
+        .btn-menu i { font-size:.95rem; }
+        .map-text { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:5; background:rgba(0,0,0,.75); padding:8px 16px; border:1px solid var(--accent); border-radius:5px; font-size:.95rem; pointer-events:none; text-align:center; }
+        .zoom-hint { position:absolute; bottom:8px; left:8px; z-index:6; font-size:.5rem; color:var(--accent); background:rgba(0,0,0,.6); padding:3px 6px; border-radius:4px; pointer-events:none; opacity:.7; }
+        
+        .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:100; justify-content:center; align-items:center; }
+        .modal-content { background:#0a0000; border:2px solid var(--accent); padding:20px; width:85%; max-width:500px; border-radius:10px; position:relative; max-height:80vh; overflow-y:auto; }
+        .close-btn { position:absolute; top:8px; right:12px; color:var(--accent); font-size:26px; cursor:pointer; }
+        .modal h2 { color:var(--accent); margin-bottom:15px; border-bottom:1px solid var(--accent); padding-bottom:8px; text-shadow:var(--glow); font-size:1.1rem; }
+        
+        .update-list { list-style:none; padding:0; }
+        .update-list li { font-size:0.8rem; margin-bottom:10px; padding-left:20px; position:relative; line-height:1.4; }
+        .update-list li::before { content: '▶'; position:absolute; left:0; color:var(--accent); font-size:0.7rem; top:2px; }
+        .update-list strong { color:#fff; }
+        .version-badge { background:var(--accent); color:#000; padding:2px 6px; border-radius:4px; font-size:0.7rem; font-weight:bold; vertical-align:middle; margin-left:8px; }
+
+        .legend-item { display:flex; align-items:center; margin-bottom:10px; padding:8px; background:rgba(255,0,0,.05); border-left:3px solid var(--accent); font-size:.75rem; }
+        .legend-dot { width:16px; height:16px; border-radius:50%; margin-right:10px; box-shadow:0 0 8px currentColor; flex-shrink:0; }
+        select, textarea, input { width:100%; padding:8px; background:#110000; color:var(--accent); border:2px solid var(--accent); border-radius:8px; font-size:.8rem; margin-top:8px; font-family:'Orbitron',sans-serif; }
+        textarea { resize:vertical; min-height:80px; }
+        .setting-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding:8px; background:rgba(255,255,255,.03); border-radius:8px; }
+        .setting-row label { font-size:.8rem; }
+        .setting-row select { width:55%; margin:0; }
+        .top-quake-item { display:flex; justify-content:space-between; align-items:center; padding:8px; margin-bottom:6px; background:rgba(255,0,0,.08); border-left:4px solid var(--accent); border-radius:6px; cursor:pointer; transition:.2s; font-size:.75rem; }
+        .top-quake-item:hover { background:rgba(255,0,0,.2); }
+        .top-quake-item .mag { font-size:1rem; font-weight:bold; flex-shrink:0; margin-left:8px; }
+        .empty-msg { text-align:center; color:#888; padding:15px; font-size:.8rem; }
+        .temp-label { fill:#fff; font-family:'Orbitron'; font-size:5px; text-anchor:middle; pointer-events:none; text-shadow:0 0 2px #000; }
+        .saran-btn { width:100%; padding:10px; background:var(--accent); color:#000; border:none; border-radius:8px; font-family:'Orbitron'; font-weight:bold; cursor:pointer; margin-top:10px; }
+        .saran-btn:hover { opacity:.85; }
+        .saran-status { font-size:.75rem; margin-top:8px; text-align:center; }
+
+        /* === STYLE UNTUK OVERLAY DARURAT === */
+        .emergency-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(255, 0, 0, 0.85);
+            z-index: 9999; justify-content: center; align-items: center; flex-direction: column;
+            text-align: center; padding: 20px; animation: flashBg 1s infinite alternate;
+        }
+        @keyframes flashBg {
+            0% { background: rgba(255, 0, 0, 0.7); }
+            100% { background: rgba(150, 0, 0, 0.95); }
+        }
+        .emergency-icon {
+            font-size: 5rem; color: #fff; margin-bottom: 20px;
+            animation: shake 0.5s infinite;
+        }
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        .emergency-title { color: #fff; font-size: 2rem; font-weight: 900; margin-bottom: 10px; letter-spacing: 2px; }
+        .emergency-desc { color: #fff; font-size: 1.1rem; margin-bottom: 30px; line-height: 1.5; }
+        .emergency-stop-btn {
+            background: #fff; color: #ff0000; border: none; padding: 15px 40px;
+            border-radius: 30px; font-family: 'Orbitron'; font-weight: 900; font-size: 1.2rem;
+            cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.5); animation: pulseBtn 1s infinite;
+        }
+        @keyframes pulseBtn {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .location-badge {
+            position: absolute; top: 8px; left: 8px; z-index: 6;
+            background: rgba(0,0,0,0.85); border: 1px solid var(--accent);
+            padding: 5px 10px; border-radius: 4px; font-size: 0.55rem;
+            color: var(--accent); pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<!-- OVERLAY DARURAT (MENUTUPI LAYAR) -->
+<div id="emergencyOverlay" class="emergency-overlay">
+    <i class="fa-solid fa-triangle-exclamation emergency-icon"></i>
+    <div class="emergency-title">PERINGATAN DARURAT!</div>
+    <div class="emergency-desc" id="emergencyText">Bencana terdeteksi di dekat lokasi Anda!</div>
+    <button class="emergency-stop-btn" onclick="stopAlarm()">SAYA MENGERTI</button>
+</div>
+
+<header>
+    <h1 onclick="openModal('modalUpdate')" title="Klik untuk lihat update terbaru">Luxy Detection <span class="version-badge">V2</span></h1>
+    <button class="btn-setting" onclick="openModal('modalSetting')"><i class="fa-solid fa-gear"></i></button>
+</header>
+<div class="dashboard">
+    <div class="left-panel">
+        <div class="map-area" id="mapArea">
+            <div class="location-badge" id="userLocBadge"><i class="fa-solid fa-location-dot"></i> Mencari GPS...</div>
+            <svg id="mapSvg"></svg>
+            <div class="radar-grid"></div>
+            <div class="zoom-hint" data-i18n="zoomHint">Scroll = Zoom | Drag = Geser | Klik titik = Fokus</div>
+            <div class="map-text" id="mapText" data-i18n="clickRadar">KLIK RADAR</div>
+        </div>
+        <button class="btn-radar" id="btnRadar" onclick="toggleRadar()">
+            <i class="fa-solid fa-satellite-dish"></i> <span id="radarLabel">AKTIFKAN RADAR</span>
+        </button>
+    </div>
+    <div class="right-panel">
+        <button class="btn-menu" onclick="openModal('modalMenu')"><i class="fa-solid fa-list-ul"></i> <span data-i18n="menu">MENU</span></button>
+        <button class="btn-menu" onclick="openModal('modalInfo')"><i class="fa-solid fa-circle-info"></i> <span data-i18n="info">INFO</span></button>
+        <button class="btn-menu" onclick="openModal('modalNegara')"><i class="fa-solid fa-earth-americas"></i> <span data-i18n="country">NEGARA</span></button>
+        <button class="btn-menu" onclick="showTopItems()"><i class="fa-solid fa-triangle-exclamation"></i> <span id="topLabel" data-i18n="topDisaster">BENCANA TERTINGGI</span></button>
+    </div>
+</div>
+
+<!-- MODAL UPDATE V2 -->
+<div id="modalUpdate" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal('modalUpdate')">&times;</span>
+        <h2>Update Terbaru: Versi 2.0</h2>
+        <ul class="update-list">
+            <li><strong>Deteksi Serentak (Gempa & Cuaca):</strong> Radar sekarang memindai gempa dan cuaca secara bersamaan di lokasi Anda.</li>
+            <li><strong>Notifikasi Sistem HP:</strong> Peringatan akan muncul sebagai notifikasi di layar HP (jika diizinkan) dan berbunyi berulang.</li>
+            <li><strong>Kriteria Darurat Ketat:</strong> Alarm HANYA berbunyi jika Gempa M≥6.0 atau Cuaca Ekstrem (Badai Petir/Suhu >35°C). Hujan biasa diabaikan.</li>
+            <li><strong>Tes Darurat Ganda:</strong> Uji coba terpisah untuk memicu peringatan Gempa dan Cuaca Ekstrem.</li>
+            <li><strong>Info Spesifik:</strong> Teks peringatan akan menyebutkan detail gempa atau cuaca ekstremnya.</li>
+        </ul>
+    </div>
+</div>
+
+<div id="modalMenu" class="modal"><div class="modal-content">
+    <span class="close-btn" onclick="closeModal('modalMenu')">&times;</span>
+    <h2 id="legendTitle">Legenda</h2>
+    <div class="legend-item"><div class="legend-dot" style="background:#ff0000;color:#ff0000;"></div> <span id="legendRed">M ≥ 6.0</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ffff00;color:#ffff00;"></div> <span id="legendYellow">M 5.0 – 5.9</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#00ff00;color:#00ff00;"></div> <span id="legendGreen">M < 5.0</span></div>
+</div></div>
+
+<div id="modalInfo" class="modal"><div class="modal-content">
+    <span class="close-btn" onclick="closeModal('modalInfo')">&times;</span>
+    <h2 data-i18n="infoTitle">Informasi</h2>
+    <p id="infoText" style="font-size:.8rem;line-height:1.6;">Mode Gempa: data USGS real-time.</p>
+</div></div>
+
+<div id="modalNegara" class="modal"><div class="modal-content">
+    <span class="close-btn" onclick="closeModal('modalNegara')">&times;</span>
+    <h2 data-i18n="countryTitle">Pilih Negara</h2>
+    <select id="selectNegara" onchange="pilihNegara()"><option value="">-- Loading... --</option></select>
+</div></div>
+
+<!-- PENGATURAN DENGAN MODE DETEKSI DIPULIHKAN -->
+<div id="modalSetting" class="modal"><div class="modal-content">
+    <span class="close-btn" onclick="closeModal('modalSetting')">&times;</span>
+    <h2 data-i18n="settingTitle">Pengaturan</h2>
+    <div class="setting-row"><label data-i18n="mode">Mode Deteksi</label>
+        <select id="selectMode" onchange="changeMode()">
+            <option value="quake">Gempa Bumi</option>
+            <option value="weather">Cuaca Global</option>
+        </select>
+    </div>
+    <div class="setting-row"><label data-i18n="language">Bahasa</label>
+        <select id="selectLang" onchange="changeLang()"><option value="id">Indonesia</option><option value="en">English</option></select>
+    </div>
+    <div class="setting-row"><label data-i18n="theme">Tema</label>
+        <select id="selectTheme" onchange="changeTheme()">
+            <option value="red">Merah</option><option value="green">Hijau</option><option value="blue">Biru</option>
+            <option value="purple">Ungu</option><option value="orange">Oranye</option><option value="cyan">Cyan</option>
+            <option value="gold">Emas</option><option value="pink">Pink</option><option value="white">Putih</option><option value="tosca">Tosca</option>
+        </select>
+    </div>
+
+    <div style="border-top:1px solid var(--accent); margin-top:15px; padding-top:15px;">
+        <h3 style="font-size:.9rem; margin-bottom:10px;">Sistem Darurat</h3>
+        <button class="saran-btn" style="background:#0077ff; color:#fff; margin-bottom:8px;" onclick="requestNotifPermission()">🔔 IZINKAN NOTIFIKASI HP</button>
+        <button class="saran-btn" style="background:#ffaa00; color:#000; margin-bottom:8px;" onclick="testEmergencyQuake()">🚨 TES PERINGATAN GEMPA</button>
+        <button class="saran-btn" style="background:#ff5500; color:#fff;" onclick="testEmergencyWeather()">🌩️ TES PERINGATAN CUACA</button>
+    </div>
+
+    <div style="border-top:1px solid var(--accent); margin-top:15px; padding-top:15px;">
+        <h3 style="font-size:.9rem; margin-bottom:10px;" data-i18n="saranTitle">Kirim Saran</h3>
+        <input type="text" id="saranName" placeholder="Nama Anda (opsional)" style="margin-bottom:8px;">
+        <textarea id="saranText" placeholder="Tulis saran, masukan, atau laporan bug..." data-i18n="saranPlaceholder"></textarea>
+        <button class="saran-btn" onclick="kirimSaran()" data-i18n="saranButton">KIRIM SARAN</button>
+        <div class="saran-status" id="saranStatus"></div>
+    </div>
+</div></div>
+
+<div id="modalTop" class="modal"><div class="modal-content">
+    <span class="close-btn" onclick="closeModal('modalTop')">&times;</span>
+    <h2 id="topTitle">Gempa Tertinggi (24 Jam)</h2>
+    <div id="topList"><div class="empty-msg">Loading...</div></div>
+</div></div>
+
+<script>
+const FORMSPREE_ID = "xqpbejve";
+let lang='id', theme='red', mode='quake';
+const svg=d3.select("#mapSvg"), mapArea=document.getElementById("mapArea");
+let projection, path, isRadarOn=false, refreshInterval=null;
+let countryFeatures=[], zoomBehavior, gMap, gDots, gLabels;
+let allQuakes=[], allWeather=[];
+
+// LOKASI DEFAULT (Jika GPS ditolak, pakai Monas, Jakarta)
+let MY_LOCATION = { lat: -6.1754, lon: 106.8272 }; 
+let alertTriggered = false; 
+let alarmInterval = null;
+
+// Coba Minta GPS
+if (navigator.geolocation) {
+    navigator.geolocation.watchPosition((position) => {
+        MY_LOCATION.lat = position.coords.latitude;
+        MY_LOCATION.lon = position.coords.longitude;
+        document.getElementById("userLocBadge").innerHTML = `<i class="fa-solid fa-location-dot"></i> GPS Aktif`;
+    }, (error) => {
+        // Jika ditolak, tampilkan pesan tapi biarkan sistem berjalan dengan lokasi default
+        document.getElementById("userLocBadge").innerHTML = `<i class="fa-solid fa-location-slash"></i> GPS Ditolak (Mode Default)`;
+    }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 5000 });
+}
+
+const translations={
+    id:{title:"Luxy Detection",menu:"MENU",info:"INFO",country:"NEGARA",topDisaster:"BENCANA TERTINGGI",topWeather:"CUACA EKSTREM",
+        activateRadar:"AKTIFKAN RADAR",activeRadar:"RADAR AKTIF (GEMPA & CUACA)",clickRadar:"KLIK RADAR",
+        zoomHint:"Scroll = Zoom | Drag = Geser | Klik titik = Fokus",
+        legendTitleQ:"Legenda Gempa",legendTitleW:"Legenda Cuaca",
+        legendRedQ:"M ≥ 6.0",legendYellowQ:"M 5.0 – 5.9",legendGreenQ:"M < 5.0",
+        legendRedW:"Suhu > 30°C",legendYellowW:"Suhu 20–30°C",legendGreenW:"Suhu < 20°C",
+        infoTitle:"Informasi",infoTextQ:"Mode Gempa: data USGS real-time.",infoTextW:"Mode Cuaca: data Open-Meteo.",
+        countryTitle:"Pilih Negara",settingTitle:"Pengaturan",mode:"Mode Deteksi",language:"Bahasa",theme:"Tema",
+        topTitleQ:"Gempa Tertinggi (24 Jam)",topTitleW:"Suhu Terpanas Global",loading:"Memuat...",noData:"Tidak ada data",failedData:"GAGAL AMBIL DATA",
+        saranTitle:"Kirim Saran",saranPlaceholder:"Tulis saran...",saranButton:"KIRIM SARAN",
+        saranEmpty:"Tulis saran dulu.",saranSending:"Mengirim...",saranSuccess:"Saran terkirim!",saranFail:"Gagal mengirim."},
+    en:{title:"Luxy Detection",menu:"MENU",info:"INFO",country:"COUNTRY",topDisaster:"TOP DISASTER",topWeather:"EXTREME WEATHER",
+        activateRadar:"ACTIVATE RADAR",activeRadar:"RADAR ACTIVE (QUAKE & WEATHER)",clickRadar:"CLICK RADAR",
+        zoomHint:"Scroll = Zoom | Drag = Pan | Click dot = Focus",
+        legendTitleQ:"Quake Legend",legendTitleW:"Weather Legend",
+        legendRedQ:"M ≥ 6.0",legendYellowQ:"M 5.0 – 5.9",legendGreenQ:"M < 5.0",
+        legendRedW:"Temp > 30°C",legendYellowW:"Temp 20–30°C",legendGreenW:"Temp < 20°C",
+        infoTitle:"Information",infoTextQ:"Quake mode: USGS real-time.",infoTextW:"Weather mode: Open-Meteo.",
+        countryTitle:"Select Country",settingTitle:"Settings",mode:"Detection Mode",language:"Language",theme:"Theme",
+        topTitleQ:"Top Earthquakes (24h)",topTitleW:"Hottest Temperatures",loading:"Loading...",noData:"No data",failedData:"FAILED TO FETCH",
+        saranTitle:"Send Suggestion",saranPlaceholder:"Write suggestion...",saranButton:"SEND SUGGESTION",
+        saranEmpty:"Write first.",saranSending:"Sending...",saranSuccess:"Sent!",saranFail:"Failed."}
+};
+function t(k){return translations[lang][k]||translations['en'][k]||k;}
+
+function calculateDistance(lat1, lon1, lat2, lon2) {
+    const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function playAlarmSound() {
+    try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioCtx.createOscillator(), gainNode = audioCtx.createGain();
+        oscillator.type = 'square';
+        oscillator.frequency.setValueAtTime(880, audioCtx.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.5);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        oscillator.connect(gainNode); gainNode.connect(audioCtx.destination);
+        oscillator.start(); oscillator.stop(audioCtx.currentTime + 0.5);
+    } catch (e) {}
+}
+
+function triggerEmergency(place, info) {
+    document.getElementById("emergencyText").innerHTML = `Terdeteksi: <strong>${info}</strong><br>Lokasi: ${place}<br><br>Segera cari tempat aman!`;
+    document.getElementById("emergencyOverlay").style.display = "flex";
+
+    if(!alarmInterval){
+        playAlarmSound();
+        alarmInterval = setInterval(playAlarmSound, 1500); 
+    }
+
+    if (Notification.permission === "granted") {
+        new Notification("🚨 PERINGATAN DARURAT LUXY!", {
+            body: `${info} terdeteksi di ${place}. Segera cari tempat aman!`,
+            icon: "https://cdn-icons-png.flaticon.com/512/564/564619.png",
+            requireInteraction: true
+        });
+    }
+}
+
+function stopAlarm() {
+    if(alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
+    document.getElementById("emergencyOverlay").style.display = "none";
+}
+
+function requestNotifPermission() {
+    if (!("Notification" in window)) { alert("Browser tidak mendukung notifikasi."); return; }
+    Notification.requestPermission().then(function(permission) {
+        if (permission === "granted") { alert("✅ Notifikasi HP berhasil diizinkan!"); } 
+        else { alert("❌ Izin ditolak."); }
+    });
+}
+
+function testEmergencyQuake() {
+    if (Notification.permission !== "granted") { alert("Izinkan notifikasi HP terlebih dahulu!"); return; }
+    triggerEmergency("Simulasi (Tes Sistem)", "Gempa Bumi (M6.5)");
+}
+
+function testEmergencyWeather() {
+    if (Notification.permission !== "granted") { alert("Izinkan notifikasi HP terlebih dahulu!"); return; }
+    triggerEmergency("Simulasi (Tes Sistem)", "Badai Petir (WMO 95)");
+}
+
+function checkEmergencyQuake(quakes) {
+    if (!quakes || alertTriggered) return;
+    for (let q of quakes) {
+        if ((q.properties.mag || 0) >= 6.0) {
+            if (calculateDistance(MY_LOCATION.lat, MY_LOCATION.lon, q.geometry.coordinates[1], q.geometry.coordinates[0]) <= 500) {
+                triggerEmergency(q.properties.place, `Gempa Bumi (M${q.properties.mag})`); alertTriggered = true; break;
+            }
+        }
+    }
+}
+
+async function checkEmergencyWeather() {
+    if (alertTriggered) return;
+    try {
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${MY_LOCATION.lat}&longitude=${MY_LOCATION.lon}&current=temperature_2m,weather_code`);
+        const data = await res.json();
+        if(!data.current) return;
+        const temp = data.current.temperature_2m, code = data.current.weather_code;
+        if (temp > 35 || [95, 96, 99].includes(code)) {
+            let info = temp > 35 ? `Suhu Ekstrem (${temp}°C)` : `Badai Petir (WMO ${code})`;
+            triggerEmergency("Lokasi Anda (GPS)", info); alertTriggered = true;
+        }
+    } catch (e) {}
+}
+
+async function kirimSaran(){ 
+    const name=document.getElementById("saranName").value.trim(), text=document.getElementById("saranText").value.trim(), status=document.getElementById("saranStatus"); 
+    if(!text){status.style.color="#ff9999";status.textContent=t("saranEmpty");return;} 
+    status.style.color="var(--accent)";status.textContent=t("saranSending"); 
+    try{ 
+        const res=await fetch(`https://formspree.io/f/${FORMSPREE_ID}`,{ method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify({ name: name||"Anonim", message: text, _subject: "Saran dari Luxy Detection", timestamp: new Date().toISOString() }) }); 
+        if(res.ok){ status.style.color="#00ff88";status.textContent=t("saranSuccess"); document.getElementById("saranText").value=""; document.getElementById("saranName").value=""; }
+        else{ throw new Error(); } 
+    }catch(e){ status.style.color="#ff9999";status.textContent=t("saranFail"); } 
+}
+
+function initMap(){ 
+    svg.selectAll("*").remove(); const w=mapArea.clientWidth, h=mapArea.clientHeight; 
+    svg.attr("viewBox",`0 0 ${w} ${h}`); projection=d3.geoMercator().scale(w/6.5).translate([w/2,h/2]); path=d3.geoPath().projection(projection); 
+    gMap=svg.append("g").attr("class","g-map"); gDots=svg.append("g").attr("class","g-dots"); gLabels=svg.append("g").attr("class","g-labels"); 
+    zoomBehavior=d3.zoom().scaleExtent([1,20]).on("zoom",(event)=>{ 
+        const k=event.transform.k; gMap.attr("transform",event.transform); gDots.attr("transform",event.transform); gLabels.attr("transform",event.transform); 
+        gDots.selectAll("circle").attr("r",function(){return parseFloat(this.getAttribute("data-r"))/Math.sqrt(k);}); 
+        gLabels.selectAll(".place-label,.temp-label").style("opacity",k>=2.5?1:0); 
+    }); 
+    svg.call(zoomBehavior); 
+    d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json").then(world=>{ 
+        countryFeatures=topojson.feature(world,world.objects.countries).features; 
+        gMap.selectAll("path").data(countryFeatures).enter().append("path").attr("d",path).attr("fill","rgba(255,0,0,0.08)").attr("stroke","#ff0000").attr("stroke-width",0.3); 
+        const select=document.getElementById("selectNegara"); select.innerHTML=""; 
+        [...countryFeatures].sort((a,b)=>a.properties.name.localeCompare(b.properties.name)).forEach(f=>{ const opt=document.createElement("option"); opt.value=f.properties.name; opt.textContent=f.properties.name; select.appendChild(opt); }); 
+    }).catch(()=>{document.getElementById("mapText").textContent="GAGAL MUAT PETA";}); 
+}
+
+async function toggleRadar(){ 
+    const btn=document.getElementById("btnRadar"), label=document.getElementById("radarLabel"), mapText=document.getElementById("mapText"); 
+    isRadarOn=!isRadarOn; 
+    if(isRadarOn){ 
+        alertTriggered=false; 
+        label.textContent = mode === 'quake' ? "RADAR GEMPA AKTIF" : "RADAR CUACA AKTIF"; 
+        btn.classList.add("active"); 
+        mapText.style.display="none"; 
+        
+        const checkAll = async () => {
+            const quakes = await fetchGlobalQuakes(); 
+            if(quakes){ 
+                allQuakes=quakes; 
+                if(mode === 'quake') drawQuakes(quakes); 
+                else await drawWeather(quakes); // Tampilkan cuaca jika mode cuaca
+                checkEmergencyQuake(quakes); 
+            }
+            await checkEmergencyWeather();
+        };
+
+        await checkAll(); 
+        refreshInterval=setInterval(checkAll, 60000); 
+    } else { 
+        label.textContent = mode === 'quake' ? t("activateRadar") : "AKTIFKAN CUACA"; 
+        btn.classList.remove("active"); 
+        mapText.style.display="block"; 
+        mapText.textContent = mode === 'quake' ? t("clickRadar") : "KLIK CUACA"; 
+        gDots.selectAll("*").remove(); 
+        gLabels.selectAll("*").remove(); 
+        clearInterval(refreshInterval); 
+        stopAlarm(); 
+    } 
+}
+
+async function fetchGlobalQuakes(){ try{const res=await fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson");if(!res.ok)throw new Error();const data=await res.json();return data.features||[];}catch(e){return null;} }
+async function fetchWeather(lat, lon){ try{ const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto`; const res=await fetch(url); if(!res.ok)throw new Error(); const data=await res.json(); return data.current||null; }catch(e){return null;} }
+function weatherCodeToText(code){ const map={0:"Cerah",1:"Cerah Berawan",2:"Berawan",3:"Mendung",45:"Berkabut",48:"Kabut",51:"Gerimis Ringan",53:"Gerimis",55:"Gerimis Lebat",61:"Hujan Ringan",63:"Hujan",65:"Hujan Lebat",71:"Salju Ringan",73:"Salju",75:"Salju Lebat",80:"Hujan Lokal",81:"Hujan Lebat",82:"Hujan Sangat Lebat",95:"Badai Petir",96:"Badai Petir Hujan Es",99:"Badai Petir Hebat"}; return map[code]||"Tidak Diketahui"; }
+
+function drawQuakes(quakes){ 
+    gDots.selectAll("*").remove(); gLabels.selectAll("*").remove(); if(!quakes||quakes.length===0)return; 
+    const sorted=[...quakes].sort((a,b)=>(a.properties.mag||0)-(b.properties.mag||0)); 
+    sorted.forEach(q=>{ 
+        const [lon,lat]=q.geometry.coordinates, [x,y]=projection([lon,lat]); if(!x||!y)return; 
+        const mag=q.properties.mag||0, place=q.properties.place||"Unknown"; 
+        let color,r; if(mag>=6.0){color="#ff0000";r=7;} else if(mag>=5.0){color="#ffff00";r=5;} else{color="#00ff00";r=3;} 
+        const circle=gDots.append("circle").attr("cx",x).attr("cy",y).attr("data-r",r).attr("r",r).attr("fill",color).style("filter",`drop-shadow(0 0 8px ${color})`).style("cursor","pointer").on("click",()=>focusQuake(q)); 
+        circle.append("title").text(`${place} | M${mag}`); 
+        gLabels.append("text").attr("class","place-label").attr("x",x).attr("y",y-r-3).attr("text-anchor","middle").attr("fill",color).attr("font-size","4px").attr("font-family","Orbitron").style("opacity",0).style("pointer-events","none").style("text-shadow","0 0 2px #000").text(place.split(" of ")[0].split(",")[0]); 
+    }); 
+}
+
+async function drawWeather(quakes){ 
+    gDots.selectAll("*").remove(); gLabels.selectAll("*").remove(); if(!quakes||quakes.length===0)return; 
+    const sorted=[...quakes].sort((a,b)=>new Date(b.properties.time)-new Date(a.properties.time)).slice(0,20); 
+    for(const q of sorted){ 
+        const [lon,lat]=q.geometry.coordinates, [x,y]=projection([lon,lat]); if(!x||!y)continue; 
+        const weather=await fetchWeather(lat,lon); if(!weather)continue; 
+        const temp=weather.temperature_2m; 
+        let color; if(temp>30){color="#ff0000";} else if(temp>=20){color="#ffff00";} else{color="#00ff00";} 
+        const r=5; 
+        const circle=gDots.append("circle").attr("cx",x).attr("cy",y).attr("data-r",r).attr("r",r).attr("fill",color).style("filter",`drop-shadow(0 0 8px ${color})`).style("cursor","pointer"); 
+        circle.append("title").text(`${q.properties.place} | ${temp}°C | ${weatherCodeToText(weather.weather_code)}`); 
+        gLabels.append("text").attr("class","temp-label").attr("x",x).attr("y",y-r-3).style("opacity",0).text(`${temp}°C`); 
+    } 
+    const k=svg.node().__zoom?svg.node().__zoom.k:1; gLabels.selectAll(".temp-label").style("opacity",k>=2.5?1:0); 
+}
+
+function focusQuake(q){ const [lon,lat]=q.geometry.coordinates, [x,y]=projection([lon,lat]); const w=mapArea.clientWidth, h=mapArea.clientHeight; svg.transition().duration(750).call(zoomBehavior.transform,d3.zoomIdentity.translate(w/2-8*x,h/2-8*y).scale(8)); }
+
+async function showTopItems(){ 
+    openModal('modalTop'); const list=document.getElementById("topList"); list.innerHTML=`<div class="empty-msg">Loading...</div>`; 
+    if(allQuakes.length===0){const q=await fetchGlobalQuakes();if(q)allQuakes=q;} 
+    if(!allQuakes||allQuakes.length===0){list.innerHTML=`<div class="empty-msg">Tidak ada data</div>`;return;} 
+    const top=[...allQuakes].sort((a,b)=>(b.properties.mag||0)-(a.properties.mag||0)).slice(0,10); 
+    list.innerHTML=""; 
+    top.forEach(q=>{ 
+        const mag=q.properties.mag||0; let color; if(mag>=6.0)color="#ff0000"; else if(mag>=5.0)color="#ffff00"; else color="#00ff00"; 
+        const item=document.createElement("div"); item.className="top-quake-item"; 
+        item.innerHTML=`<div><div>${q.properties.place}</div></div><div class="mag" style="color:${color};">M${mag.toFixed(1)}</div>`; 
+        item.onclick=()=>{closeModal('modalTop');focusQuake(q);}; list.appendChild(item); 
+    }); 
+}
+
+function changeMode(){
+    mode = document.getElementById("selectMode").value;
+    isRadarOn = false;
+    alertTriggered = false;
+    document.getElementById("btnRadar").classList.remove("active");
+    gDots.selectAll("*").remove(); 
+    gLabels.selectAll("*").remove(); 
+    clearInterval(refreshInterval); 
+    stopAlarm();
+    document.getElementById("mapText").style.display="block";
+    
+    if(mode === 'quake') {
+        document.getElementById("radarLabel").textContent = t("activateRadar");
+        document.getElementById("mapText").textContent = t("clickRadar");
+    } else {
+        document.getElementById("radarLabel").textContent = "AKTIFKAN CUACA";
+        document.getElementById("mapText").textContent = "KLIK CUACA";
+    }
+}
+
+function pilihNegara(){const country=document.getElementById("selectNegara").value;closeModal('modalNegara');if(country){ const feature=countryFeatures.find(f=>f.properties.name===country); if(!feature)return; const [[x0,y0],[x1,y1]]=path.bounds(feature); const w=mapArea.clientWidth, h=mapArea.clientHeight; const dx=x1-x0, dy=y1-y0, x=(x0+x1)/2, y=(y0+y1)/2; const scale=Math.min(10,0.9/Math.max(dx/w,dy/h)); svg.transition().duration(750).call(zoomBehavior.transform,d3.zoomIdentity.translate(w/2-scale*x,h/2-scale*y).scale(scale)); }}
+function openModal(id){document.getElementById(id).style.display="flex";}
+function closeModal(id){document.getElementById(id).style.display="none";}
+window.onclick=e=>{if(e.target.classList.contains("modal"))e.target.style.display="none";};
+window.addEventListener("load",()=>{ initMap(); setTimeout(() => { openModal('modalUpdate'); }, 500); });
+window.addEventListener("resize",()=>{initMap();});
+</script>
+</body>
+</html>
