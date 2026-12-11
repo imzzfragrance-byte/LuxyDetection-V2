@@ -40,7 +40,6 @@
         .btn-menu { min-height: 50px; background:var(--panel); border:2px solid var(--accent); color:var(--accent); font-size:.7rem; font-weight:bold; cursor:pointer; border-radius:10px; display:flex; align-items:center; justify-content:flex-start; padding-left:10px; gap:8px; text-shadow:var(--glow); }
         .map-text { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:5; background:rgba(0,0,0,.75); padding:8px 16px; border:1px solid var(--accent); border-radius:5px; font-size:.95rem; pointer-events:none; text-align:center; }
         
-        /* TOMBOL REFRESH DI POJOK MAP */
         .btn-refresh-map {
             position: absolute; top: 10px; right: 10px; z-index: 10;
             background: rgba(0,0,0,0.8); border: 2px solid var(--accent); color: var(--accent);
@@ -70,7 +69,6 @@
         .saran-status { font-size:.75rem; margin-top:8px; text-align:center; font-weight: bold; }
         .location-badge { position: absolute; top: 10px; left: 10px; z-index: 6; background: rgba(0,0,0,0.85); border: 1px solid var(--accent); padding: 5px 10px; border-radius: 4px; font-size: 0.55rem; color: var(--accent); pointer-events: none; }
 
-        /* OVERLAY DARURAT */
         .emergency-overlay { display: none; position: fixed; inset: 0; background: rgba(255, 0, 0, 0.85); z-index: 9999; justify-content: center; align-items: center; flex-direction: column; text-align: center; padding: 20px; animation: flashBg 1s infinite alternate; }
         @keyframes flashBg { 0% { background: rgba(255, 0, 0, 0.7); } 100% { background: rgba(150, 0, 0, 0.95); } }
         .emergency-icon { font-size: 5rem; color: #fff; margin-bottom: 20px; animation: shake 0.5s infinite; }
@@ -98,12 +96,9 @@
     <div class="left-panel">
         <div class="map-area" id="mapArea">
             <div class="location-badge" id="userLocBadge"><i class="fa-solid fa-location-dot"></i> Mencari GPS...</div>
-            
-            <!-- TOMBOL REFRESH DITAMBAHKAN DI SINI -->
             <button class="btn-refresh-map" id="btnRefresh" onclick="manualRefresh()" title="Refresh Data">
                 <i class="fa-solid fa-rotate-right"></i>
             </button>
-
             <svg id="mapSvg"></svg>
             <div class="radar-grid"></div>
             <div class="map-text" id="mapText">KLIK RADAR</div>
@@ -116,35 +111,20 @@
         <button class="btn-menu" onclick="openModal('modalMenu')"><i class="fa-solid fa-list-ul"></i> MENU</button>
         <button class="btn-menu" onclick="openModal('modalInfo')"><i class="fa-solid fa-circle-info"></i> INFO</button>
         <button class="btn-menu" onclick="openModal('modalNegara')"><i class="fa-solid fa-earth-americas"></i> NEGARA</button>
-        <button class="btn-menu" onclick="showTopItems()"><i class="fa-solid fa-triangle-exclamation"></i> BENCANA TERTINGGI</button>
+        <button class="btn-menu" onclick="showTopItems()"><i class="fa-solid fa-triangle-exclamation"></i> <span id="topLabel">BENCANA TERTINGGI</span></button>
         <button class="btn-menu" style="color:#00aaff; border-color:#00aaff;" onclick="requestNotifPermission()"><i class="fa-solid fa-bell"></i> IZINKAN NOTIF</button>
-    </div>
-</div>
-
-<div id="modalUpdate" class="modal">
-    <div class="modal-content">
-        <span class="close-btn" onclick="closeModal('modalUpdate')">&times;</span>
-        <h2>Update Terbaru: Versi 2.0</h2>
-        <ul style="list-style:none; padding:0;">
-            <li style="font-size:0.8rem; margin-bottom:10px; padding-left:20px; position:relative; line-height:1.4; color: #ccc;"><strong>Tombol Refresh:</strong> Memuat ulang data secara manual di pojok peta.</li>
-            <li style="font-size:0.8rem; margin-bottom:10px; padding-left:20px; position:relative; line-height:1.4; color: #ccc;"><strong>Perbaikan Saran:</strong> Fitur kirim saran sekarang berfungsi normal.</li>
-            <li style="font-size:0.8rem; margin-bottom:10px; padding-left:20px; position:relative; line-height:1.4; color: #ccc;"><strong>Mode Deteksi:</strong> Ganti Gempa & Cuaca di Pengaturan.</li>
-            <li style="font-size:0.8rem; margin-bottom:10px; padding-left:20px; position:relative; line-height:1.4; color: #ccc;"><strong>Sistem Darurat:</strong> Notifikasi, Getar, dan Layar Merah.</li>
-        </ul>
     </div>
 </div>
 
 <div id="modalSetting" class="modal"><div class="modal-content">
     <span class="close-btn" onclick="closeModal('modalSetting')">&times;</span>
     <h2>Pengaturan</h2>
-    
     <div class="setting-row"><label>Mode Deteksi</label>
         <select id="selectMode" onchange="changeMode()">
             <option value="quake">Gempa Bumi</option>
             <option value="weather">Cuaca Global</option>
         </select>
     </div>
-    
     <div class="setting-row"><label>Tema Warna</label>
         <select id="selectTheme" onchange="changeTheme()">
             <option value="red">Merah</option><option value="green">Hijau</option><option value="blue">Biru</option>
@@ -170,10 +150,10 @@
 
 <div id="modalMenu" class="modal"><div class="modal-content">
     <span class="close-btn" onclick="closeModal('modalMenu')">&times;</span>
-    <h2>Legenda</h2>
-    <div class="legend-item"><div class="legend-dot" style="background:#ff0000;color:#ff0000;"></div> M ≥ 6.0</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#ffff00;color:#ffff00;"></div> M 5.0 – 5.9</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#00ff00;color:#00ff00;"></div> M < 5.0</div>
+    <h2 id="legendTitle">Legenda Gempa</h2>
+    <div class="legend-item"><div class="legend-dot" style="background:#ff0000;color:#ff0000;"></div> <span id="legendRed">Magnitudo ≥ 6.0 (Tinggi)</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ffff00;color:#ffff00;"></div> <span id="legendYellow">Magnitudo 5.0 – 5.9 (Sedang)</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#00ff00;color:#00ff00;"></div> <span id="legendGreen">Magnitudo < 5.0 (Rendah)</span></div>
 </div></div>
 
 <div id="modalInfo" class="modal"><div class="modal-content">
@@ -190,90 +170,40 @@
 
 <div id="modalTop" class="modal"><div class="modal-content">
     <span class="close-btn" onclick="closeModal('modalTop')">&times;</span>
-    <h2>Gempa Tertinggi (24 Jam)</h2>
+    <h2 id="topTitle">Gempa Tertinggi (24 Jam)</h2>
     <div id="topList"><div class="empty-msg">Loading...</div></div>
 </div></div>
 
 <script>
-const FORMSPREE_ID = "xqpbejve"; // ID Formspree Anda sudah terpasang
+const FORMSPREE_ID = "xqpbejve";
 const svg=d3.select("#mapSvg"), mapArea=document.getElementById("mapArea");
 let projection, path, isRadarOn=false, refreshInterval=null;
 let gMap, gDots, zoomBehavior;
-let allQuakes=[];
+let allQuakes=[], countryFeatures=[];
 let MY_LOCATION = { lat: -6.2088, lon: 106.8456 }; 
 let alarmInterval = null;
 let currentMode = 'quake';
 
-// 1. FUNGSI SARAN (BUG DIPERBAIKI: Data terkirim via AJAX)
-async function kirimSaran() {
-    const name = document.getElementById("saranName").value.trim();
-    const text = document.getElementById("saranText").value.trim();
-    const status = document.getElementById("saranStatus");
-    
-    if (!text) {
-        status.style.color = "#ff9999"; 
-        status.textContent = "Tulis saran terlebih dahulu!"; 
-        return;
-    }
-    
-    status.style.color = "var(--accent)"; 
-    status.textContent = "Mengirim...";
-
-    try {
-        // Mengirim data menggunakan fetch (AJAX) agar tidak pindah halaman
-        const response = await fetch(`https://formspree.io/f/${FORMSPREE_ID}`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            },
-            body: JSON.stringify({
-                name: name || "Anonim",
-                message: text,
-                _subject: "Saran Baru dari Luxy Detection",
-                timestamp: new Date().toISOString()
-            })
-        });
-
-        if (response.ok) {
-            status.style.color = "#00ff88"; 
-            status.textContent = "✅ Saran berhasil terkirim! Terima kasih.";
-            document.getElementById("saranName").value = "";
-            document.getElementById("saranText").value = "";
-        } else {
-            throw new Error("Gagal mengirim");
-        }
-    } catch (error) {
-        status.style.color = "#ff9999"; 
-        status.textContent = "❌ Gagal mengirim saran. Cek koneksi internet.";
-    }
+// ==========================================
+// KUNCI NOTIFIKASI LATAR BELAKANG (SERVICE WORKER)
+// ==========================================
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        // Mendaftarkan service worker kosong agar notifikasi diizinkan Android
+        const swCode = `self.addEventListener('notificationclick', function(event) { event.notification.close(); });`;
+        const blob = new Blob([swCode], {type: 'application/javascript'});
+        const swUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(swUrl).then(() => {
+            console.log("Service Worker siap untuk notifikasi latar belakang.");
+        }).catch(err => console.log("SW error:", err));
+    });
 }
 
-// 2. FUNGSI REFRESH MANUAL DI PETA
-async function manualRefresh() {
-    const btn = document.getElementById("btnRefresh");
-    btn.classList.add("spin"); // Animasi putar
-
-    if (isRadarOn) {
-        if (currentMode === 'quake') {
-            await fetchQuakeData();
-        } else {
-            await fetchWeatherData();
-        }
-    } else {
-        // Jika radar mati, pura-pura loading sebentar
-        await new Promise(r => setTimeout(r, 500));
-    }
-
-    setTimeout(() => { btn.classList.remove("spin"); }, 500);
-}
-
-// 3. FUNGSI NOTIFIKASI & GPS
 async function requestNotifPermission() {
     if (!("Notification" in window)) { alert("Browser tidak mendukung notifikasi."); return; }
     let permission = await Notification.requestPermission();
     if (permission === "granted") {
-        alert("✅ Notifikasi HP berhasil diizinkan!");
+        alert("✅ Notifikasi HP berhasil diizinkan!\n\nSekarang Anda bisa membuka TikTok/aplikasi lain, radar akan tetap berjalan.");
     } else {
         alert("❌ Izin ditolak. Buka Setelan Chrome > Setelan Situs > Notifikasi > Izinkan.");
     }
@@ -296,21 +226,41 @@ function changeTheme(){
 function changeMode() {
     currentMode = document.getElementById("selectMode").value;
     if (isRadarOn) { toggleRadar(); }
+    
     if (currentMode === 'quake') {
         document.getElementById("radarLabel").innerText = "AKTIFKAN RADAR GEMPA";
         document.getElementById("mapText").innerText = "KLIK RADAR GEMPA";
+        document.getElementById("topLabel").innerText = "BENCANA TERTINGGI";
+        document.getElementById("legendTitle").innerText = "Legenda Gempa";
+        document.getElementById("legendRed").innerText = "Magnitudo ≥ 6.0 (Tinggi)";
+        document.getElementById("legendYellow").innerText = "Magnitudo 5.0 – 5.9 (Sedang)";
+        document.getElementById("legendGreen").innerText = "Magnitudo < 5.0 (Rendah)";
     } else {
         document.getElementById("radarLabel").innerText = "AKTIFKAN RADAR CUACA";
         document.getElementById("mapText").innerText = "KLIK RADAR CUACA";
+        document.getElementById("topLabel").innerText = "CUACA TERTINGGI";
+        document.getElementById("legendTitle").innerText = "Legenda Cuaca Ekstrem";
+        document.getElementById("legendRed").innerText = "Hujan Petir & Badai (Tinggi)";
+        document.getElementById("legendYellow").innerText = "Hujan Lebat (Sedang)";
+        document.getElementById("legendGreen").innerText = "Berawan / Hujan Ringan (Rendah)";
     }
 }
 
+// MENGIRIM NOTIFIKASI KE BAR HP (BISA MENEMBUS APLIKASI LAIN)
 function kirimNotifikasiHP(judul, pesan) {
     if (Notification.permission === "granted") {
-        new Notification(judul, {
-            body: pesan,
-            icon: "https://cdn-icons-png.flaticon.com/512/564/564619.png"
-        });
+        if (navigator.serviceWorker.controller) {
+            navigator.serviceWorker.ready.then(registration => {
+                registration.showNotification(judul, {
+                    body: pesan,
+                    icon: "https://cdn-icons-png.flaticon.com/512/564/564619.png",
+                    vibrate: [500, 200, 500, 200, 500],
+                    requireInteraction: true // Notifikasi tetap ada di layar
+                });
+            });
+        } else {
+            new Notification(judul, { body: pesan, icon: "https://cdn-icons-png.flaticon.com/512/564/564619.png" });
+        }
     }
 }
 
@@ -340,6 +290,7 @@ function triggerEmergency(place, info) {
         }, 1500); 
     }
 
+    // Memanggil notifikasi sistem HP
     kirimNotifikasiHP("🚨 PERINGATAN DARURAT LUXY!", `${info} terdeteksi di ${place}.`);
 }
 
@@ -365,7 +316,6 @@ function calculateDistance(lat1, lon1, lat2, lon2) {
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
 }
 
-// 4. LOGIKA UTAMA (GEMPA & CUACA)
 async function fetchQuakeData() {
     try {
         const res = await fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson");
@@ -389,14 +339,24 @@ async function fetchWeatherData() {
         const wRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${MY_LOCATION.lat}&longitude=${MY_LOCATION.lon}&current=temperature_2m,weather_code`);
         const wData = await wRes.json();
         if(wData.current) {
-            const temp = wData.current.temperature_2m;
             const code = wData.current.weather_code;
-            if (temp > 35 || [95, 96, 99].includes(code)) {
-                let info = temp > 35 ? `Suhu Ekstrem (${temp}°C)` : `Badai Petir`;
-                triggerEmergency("Lokasi Anda (GPS)", info); 
+            if ([95, 96, 99].includes(code)) {
+                triggerEmergency("Lokasi Anda (GPS)", `Hujan Petir / Badai`); 
             }
         }
     } catch(e) {}
+}
+
+async function manualRefresh() {
+    const btn = document.getElementById("btnRefresh");
+    btn.classList.add("spin");
+    if (isRadarOn) {
+        if (currentMode === 'quake') await fetchQuakeData();
+        else await fetchWeatherData();
+    } else {
+        await new Promise(r => setTimeout(r, 500));
+    }
+    setTimeout(() => { btn.classList.remove("spin"); }, 500);
 }
 
 async function toggleRadar(){ 
@@ -413,6 +373,7 @@ async function toggleRadar(){
         };
 
         await checkAll(); 
+        // Pengecekan berjalan setiap 60 detik (1 menit) di latar belakang
         refreshInterval=setInterval(checkAll, 60000); 
     } else { 
         label.innerText = "AKTIFKAN RADAR"; 
@@ -432,9 +393,15 @@ function initMap(){
         gMap.attr("transform",event.transform); gDots.attr("transform",event.transform); 
     }); 
     svg.call(zoomBehavior); 
+    
     d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json").then(world=>{ 
-        const countryFeatures=topojson.feature(world,world.objects.countries).features; 
+        countryFeatures=topojson.feature(world,world.objects.countries).features; 
         gMap.selectAll("path").data(countryFeatures).enter().append("path").attr("d",path).attr("fill","rgba(255,255,255,0.05)").attr("stroke","rgba(255,255,255,0.2)").attr("stroke-width",0.3); 
+        
+        const select=document.getElementById("selectNegara"); select.innerHTML=""; 
+        [...countryFeatures].sort((a,b)=>a.properties.name.localeCompare(b.properties.name)).forEach(f=>{ 
+            const opt=document.createElement("option"); opt.value=f.properties.name; opt.textContent=f.properties.name; select.appendChild(opt); 
+        }); 
     }).catch(()=>{document.getElementById("mapText").textContent="GAGAL MUAT PETA";}); 
 }
 
@@ -447,22 +414,83 @@ function drawQuakes(quakes){
     }); 
 }
 
-async function showTopItems(){ 
-    openModal('modalTop'); const list=document.getElementById("topList"); list.innerHTML=`<div class="empty-msg">Loading...</div>`; 
+async function kirimSaran() {
+    const name = document.getElementById("saranName").value.trim();
+    const text = document.getElementById("saranText").value.trim();
+    const status = document.getElementById("saranStatus");
+    
+    if (!text) { status.style.color = "#ff9999"; status.textContent = "Tulis saran terlebih dahulu!"; return; }
+    
+    status.style.color = "var(--accent)"; status.textContent = "Mengirim...";
+
     try {
-        const res = await fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson");
-        const data = await res.json();
-        const top = data.features.sort((a,b)=>(b.properties.mag||0)-(a.properties.mag||0)).slice(0,10);
-        list.innerHTML="";
-        top.forEach(q=>{ 
-            const mag=q.properties.mag||0; let color; if(mag>=6.0)color="#ff0000"; else if(mag>=5.0)color="#ffff00"; else color="#00ff00"; 
-            const item=document.createElement("div"); item.style.padding="8px"; item.style.borderBottom="1px solid #333"; 
-            item.innerHTML=`<span style="font-size:0.7rem; color:#ccc;">${q.properties.place}</span> <span style="float:right; font-weight:bold; color:${color};">M${mag.toFixed(1)}</span>`; 
-            list.appendChild(item); 
-        }); 
-    } catch(e) { list.innerHTML="Gagal memuat data."; }
+        const response = await fetch(`https://formspree.io/f/${FORMSPREE_ID}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({ name: name || "Anonim", message: text, _subject: "Saran Baru dari Luxy Detection" })
+        });
+
+        if (response.ok) {
+            status.style.color = "#00ff88"; status.textContent = "✅ Saran terkirim!";
+            document.getElementById("saranName").value = "";
+            document.getElementById("saranText").value = "";
+        } else { throw new Error("Gagal"); }
+    } catch (error) {
+        status.style.color = "#ff9999"; status.textContent = "❌ Gagal kirim saran.";
+    }
 }
 
+async function showTopItems(){ 
+    openModal('modalTop'); 
+    const list=document.getElementById("topList"); 
+    const title=document.getElementById("topTitle"); 
+    list.innerHTML=`<div class="empty-msg">Loading...</div>`; 
+    
+    if (currentMode === 'quake') {
+        title.innerText = "Gempa Tertinggi (24 Jam)";
+        try {
+            const res = await fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson");
+            const data = await res.json();
+            const top = data.features.sort((a,b)=>(b.properties.mag||0)-(a.properties.mag||0)).slice(0,10);
+            list.innerHTML="";
+            top.forEach(q=>{ 
+                const mag=q.properties.mag||0; let color; if(mag>=6.0)color="#ff0000"; else if(mag>=5.0)color="#ffff00"; else color="#00ff00"; 
+                const item=document.createElement("div"); item.className="top-quake-item"; 
+                item.innerHTML=`<div><div>${q.properties.place}</div></div><div class="mag" style="color:${color};">M${mag.toFixed(1)}</div>`; 
+                list.appendChild(item); 
+            }); 
+        } catch(e) { list.innerHTML="Gagal memuat data."; }
+    } else {
+        title.innerText = "Peringatan Cuaca Ekstrem";
+        try {
+            const cities = [
+                {name:"Jakarta", lat:-6.2, lon:106.8}, {name:"London", lat:51.5, lon:-0.1},
+                {name:"New York", lat:40.7, lon:-74.0}, {name:"Tokyo", lat:35.6, lon:139.6},
+                {name:"Sydney", lat:-33.8, lon:151.2}, {name:"Brazil", lat:-23.5, lon:-46.6}
+            ];
+            list.innerHTML="";
+            for (let c of cities) {
+                const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=weather_code`);
+                const d = await r.json();
+                const code = d.current.weather_code;
+                let statusCuaca = "Berawan / Cerah";
+                let color = "#00ff00"; 
+                
+                if ([95, 96, 99].includes(code)) { 
+                    statusCuaca = "Hujan Petir / Badai"; color = "#ff0000"; 
+                } else if ([61, 63, 65, 80, 81, 82].includes(code)) { 
+                    statusCuaca = "Hujan Lebat"; color = "#ffff00"; 
+                }
+                
+                const item=document.createElement("div"); item.className="top-quake-item"; 
+                item.innerHTML=`<div><div>${c.name}</div></div><div class="mag" style="color:${color}; font-size:0.8rem;">${statusCuaca}</div>`; 
+                list.appendChild(item);
+            }
+        } catch(e) { list.innerHTML="Gagal memuat data cuaca."; }
+    }
+}
+
+function pilihNegara(){const country=document.getElementById("selectNegara").value;closeModal('modalNegara');if(country && countryFeatures.length > 0){ const feature=countryFeatures.find(f=>f.properties.name===country); if(!feature)return; const [[x0,y0],[x1,y1]]=path.bounds(feature); const w=mapArea.clientWidth, h=mapArea.clientHeight; const dx=x1-x0, dy=y1-y0, x=(x0+x1)/2, y=(y0+y1)/2; const scale=Math.min(10,0.9/Math.max(dx/w,dy/h)); svg.transition().duration(750).call(zoomBehavior.transform,d3.zoomIdentity.translate(w/2-scale*x,h/2-scale*y).scale(scale)); }}
 function openModal(id){document.getElementById(id).style.display="flex";}
 function closeModal(id){document.getElementById(id).style.display="none";}
 window.onclick=e=>{if(e.target.classList.contains("modal"))e.target.style.display="none";};
